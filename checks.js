@@ -22,7 +22,8 @@ function toUrl(value, base) {
 function clean(text) { return (text || "").replace(/\s+/g, " ").trim(); }
 function short(text, n = 90) { text = clean(text); return text.length > n ? text.slice(0, n - 1) + "…" : text; }
 
-function checkPage(html, pageAddress) {
+// robotsHeader is the X-Robots-Tag the website sent, if the helper opened the page.
+function checkPage(html, pageAddress, robotsHeader = "") {
   // DOMParser reads the HTML without running its scripts or loading its images.
   const doc = new DOMParser().parseFromString(html, "text/html");
   const all = sel => [...doc.querySelectorAll(sel)].filter(el => !el.closest("noscript"));
@@ -43,11 +44,12 @@ function checkPage(html, pageAddress) {
 
   function checkHead() {
     const robots = all('meta[name="robots" i], meta[name="googlebot" i]').map(m => m.getAttribute("content") || "");
+    if (robotsHeader) robots.push("X-Robots-Tag: " + robotsHeader);
     if (robots.some(c => /\b(noindex|none)\b/i.test(c))) {
       add("fix", "noindex", "Search engines are told not to show this page",
-        "A noindex tag keeps the page out of search results. It is often left behind after a site is built.",
+        "A noindex setting keeps the page out of search results. It is often left behind after a site is built.",
         "Remove noindex if people should find this page. Keep it for private or thank-you pages.", robots);
-    } else add("ok", "noindex", "No noindex tag");
+    } else add("ok", "noindex", "No noindex setting found");
 
     const titles = all("title").filter(t => !t.closest("svg")).map(t => clean(t.textContent));
     if (!titles.length || !titles[0]) {
@@ -124,7 +126,8 @@ function checkPage(html, pageAddress) {
   }
 
   function checkHeadings() {
-    const heads = all("h1,h2,h3,h4,h5,h6").map(h => ({
+    // Hidden sections are skipped: scripts often fill them in later.
+    const heads = all("h1,h2,h3,h4,h5,h6").filter(h => !h.closest("[hidden]")).map(h => ({
       level: +h.tagName[1],
       text: clean(h.textContent) || clean([...h.querySelectorAll("img[alt]")].map(i => i.alt).join(" "))
     }));

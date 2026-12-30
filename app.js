@@ -35,7 +35,7 @@ function el(tag, text, cls) {
 
 function plural(n, word) { return `${n} ${word}${n === 1 ? "" : "s"}`; }
 
-function show({ partial, findings }) {
+function show({ partial, findings }, address = "") {
   const by = level => findings.filter(f => f.level === level);
   const fixes = by("fix").length, improvements = by("improve").length;
   const headline = fixes || improvements
@@ -43,7 +43,9 @@ function show({ partial, findings }) {
     : "No common problems found";
   $("headline").textContent = headline;
   $("partial").hidden = !partial;
-  const lines = ["SEO page check", $("address").value.trim(), headline].filter(Boolean);
+  $("checked").textContent = address ? "Checked: " + address : "";
+  $("checked").hidden = !address;
+  const lines = ["SEO page check", address, headline].filter(Boolean);
 
   $("groups").replaceChildren(...GROUPS.filter(([level]) => by(level).length).map(([level, label]) => {
     const box = el("div", "", level), h3 = el("h3", label), list = el("ul", "", "list");
@@ -76,28 +78,52 @@ function show({ partial, findings }) {
 
 function fail(message, field) { $("result").hidden = true; $("error").textContent = message; field.focus(); }
 
-function run() {
-  const html = $("html").value.trim();
-  let address = $("address").value.trim();
-  $("error").textContent = "";
-  if (!html) return fail("Paste the page's HTML first.", $("html"));
-  if (/^\S+$/.test(html) && /^(https?:\/\/|www\.)/i.test(html)) {
-    return fail("That's the page's address. This tool needs the HTML. Open \"How do I get a page's HTML?\" for the steps.", $("html"));
-  }
-  if (!/<[a-z!][^>]*>/i.test(html)) return fail("That doesn't look like HTML. It should have tags such as <title> or <h1>.", $("html"));
-  if (address && !/^https?:\/\//i.test(address)) address = "https://" + address;
-  if (address && !toUrl(address)?.hostname.includes(".")) return fail("Check the page address, or leave it empty.", $("address"));
-  show(checkPage(html, address));
+// Adds https:// if it is missing. Returns "" if it isn't a web address.
+function readAddress() {
+  let text = $("address").value.trim();
+  if (text && !/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) text = "https://" + text;
+  const url = text && !/\s/.test(text) ? toUrl(text) : null;
+  return url && /^https?:$/.test(url.protocol) && url.hostname.includes(".") ? url.href : "";
 }
 
-$("go").addEventListener("click", run);
-$("sample").addEventListener("click", () => { $("html").value = SAMPLE; $("address").value = ""; run(); });
+async function runAddress() {
+  $("error").textContent = "";
+  if (!$("address").value.trim()) return fail("Enter a page address first.", $("address"));
+  const address = readAddress();
+  if (!address) return fail("Check the address. It should look like https://example.com/page", $("address"));
+  if (!HELPER_URL) return fail("Checking by address isn't connected yet. Paste the page's HTML below instead.", $("address"));
+  $("go").disabled = true; $("go").textContent = "Opening page…";
+  try {
+    const res = await fetch(HELPER_URL + "?url=" + encodeURIComponent(address), { signal: AbortSignal.timeout(20000) });
+    const data = await res.json();
+    if (!res.ok) { fail(data.error || "Couldn't open that page.", $("address")); return; }
+    show(checkPage(data.html, data.address, data.robots), data.address);
+  } catch {
+    fail("Couldn't reach the helper. Check your internet and try again, or paste the page's HTML below.", $("address"));
+  } finally {
+    $("go").disabled = false; $("go").textContent = "Check page";
+  }
+}
+
+function runHtml() {
+  const html = $("html").value.trim();
+  $("error").textContent = "";
+  if (!html) return fail("Paste the page's HTML first.", $("html"));
+  if (/^(https?:\/\/|www\.)\S+$/i.test(html)) return fail("That's an address. Put it in the Page address box.", $("address"));
+  if (!/<[a-z!][^>]*>/i.test(html)) return fail("That doesn't look like HTML. It should have tags such as <title> or <h1>.", $("html"));
+  show(checkPage(html));
+}
+
+$("go").addEventListener("click", runAddress);
+$("address").addEventListener("keydown", e => { if (e.key === "Enter" && !$("go").disabled) runAddress(); });
+$("goHtml").addEventListener("click", runHtml);
+$("sample").addEventListener("click", () => { $("error").textContent = ""; show(checkPage(SAMPLE), "a made-up example page"); });
 $("clear").addEventListener("click", () => {
-  $("html").value = $("address").value = $("file").value = ""; $("error").textContent = ""; $("result").hidden = true; $("html").focus();
+  $("html").value = $("address").value = $("file").value = ""; $("error").textContent = ""; $("result").hidden = true; $("address").focus();
 });
 $("file").addEventListener("change", async e => {
   const file = e.target.files[0];
-  if (file) { $("html").value = await file.text(); run(); }
+  if (file) { $("html").value = await file.text(); runHtml(); }
 });
 $("copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(report); $("copied").textContent = "Copied"; }

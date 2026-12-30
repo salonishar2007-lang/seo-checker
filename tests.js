@@ -13,7 +13,7 @@ const GOOD = `<!DOCTYPE html><html lang="en"><head>
 <a href="/apply/">Apply for a course</a><p>${"Useful words about studying abroad. ".repeat(12)}</p></body></html>`;
 const swap = (a, b) => { if (!GOOD.includes(a)) throw new Error("Test text not found: " + a); return GOOD.replace(a, b); };
 const body = extra => swap("</body>", extra + "</body>");
-const levels = (html, address) => Object.fromEntries(checkPage(html, address).findings.map(f => [f.id, f.level]));
+const levels = (html, address, robots) => Object.fromEntries(checkPage(html, address, robots).findings.map(f => [f.id, f.level]));
 
 const TESTS = [
   ["A good page has no problems", GOOD, r => Object.values(r).every(l => l === "ok")],
@@ -23,6 +23,7 @@ const TESTS = [
   ["Very long title", swap("fees and visas", "fees, visas, living costs, scholarships, rooms and jobs for students"), r => r.title === "improve"],
   ["Missing description", swap('name="description"', 'name="x"'), r => r.description === "improve"],
   ["noindex tag", swap("</head>", '<meta name="ROBOTS" content="NOINDEX, follow"></head>'), r => r.noindex === "fix"],
+  ["noindex sent by the server", GOOD, r => r.noindex === "fix", "", "noindex, nofollow"],
   ["index tag is fine", swap("</head>", '<meta name="robots" content="index, follow, max-image-preview:large"></head>'), r => r.noindex === "ok"],
   ["Missing canonical", swap('rel="canonical"', 'rel="x"'), r => r.canonical === "improve"],
   ["Two canonicals", swap("</head>", '<link rel="canonical" href="https://example.com/b/"></head>'), r => r.canonical === "fix"],
@@ -35,6 +36,8 @@ const TESTS = [
   ["Broken structured data", swap('{"@type":"WebPage"}', '{"@type":"WebPage",}'), r => r.schema === "fix"],
   ["No H1", swap("<h1>Study in Germany</h1>", ""), r => r.h1 === "fix"],
   ["Two H1s", swap("</h1>", "</h1><h1>Another main heading</h1>"), r => r.h1 === "improve"],
+  ["Empty heading", body("<h2> </h2>"), r => r["empty-heading"] === "improve"],
+  ["Empty heading in a hidden section is ignored", body("<div hidden><h2></h2></div>"), r => !r["empty-heading"]],
   ["Repeated heading", body("<h2>Fees</h2>"), r => r["repeat-heading"] === "improve"],
   ["Skipped heading level", body("<h4>Deep heading</h4>"), r => r["heading-order"] === "improve"],
   ["Staging link", body('<a href="https://staging.example.com/a">Course list</a>'), r => r["test-links"] === "fix"],
@@ -56,9 +59,9 @@ const TESTS = [
 ];
 
 let passed = 0;
-for (const [name, html, ok, address] of TESTS) {
+for (const [name, html, ok, address, robots] of TESTS) {
   let good = false, note = "";
-  try { const r = levels(html, address); good = ok(r); if (!good) note = " " + JSON.stringify(r); } catch (e) { note = " " + e.message; }
+  try { const r = levels(html, address, robots); good = ok(r); if (!good) note = " " + JSON.stringify(r); } catch (e) { note = " " + e.message; }
   if (good) passed++;
   const li = document.createElement("li");
   li.className = good ? "pass" : "fail";

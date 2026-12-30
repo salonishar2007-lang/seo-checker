@@ -36,3 +36,5 @@ h3 .count { font-size:.9rem; min-width:28px; text-align:center; padding:2px 8px;
 code { font:13px/1.5 ui-monospace,Consolas,monospace; background:#eef4ff; color:var(--ink); border-radius:5px; padding:2px 6px; overflow-wrap:anywhere; }
 #copy { margin-top:22px; } #copied { margin-left:10px; font-weight:600; color:#1d7a4a; }
 .pass { color:#1d7a4a; } .fail { color:#b3261e; font-weight:700; }
+button:disabled { opacity:.7; cursor:wait; }
+#paste { margin:16px 0 0; border-top:1px solid var(--line); padding-top:8px; }
