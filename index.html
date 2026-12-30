@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>SEO page checker: find and fix common page problems</title>
+<meta name="description" content="Paste a web page's HTML and get a plain list of SEO problems, why they matter and how to fix them. Free, and nothing is uploaded.">
+<link rel="canonical" href="https://salonishar2007-lang.github.io/seo-checker/">
+<meta property="og:title" content="SEO page checker">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>SEO page checker</h1>
+    <p>Paste a page's HTML. You'll get a list of what to fix, why it matters and how to do it.</p>
+  </header>
+
+  <section class="panel" aria-label="Your page">
+    <label for="html">Page HTML</label>
+    <textarea id="html" rows="9" spellcheck="false" autocapitalize="off" placeholder="<!DOCTYPE html> …"></textarea>
+    <details>
+      <summary>How do I get a page's HTML?</summary>
+      <p><b>On a computer:</b> open the page, press Ctrl + U, then select all and copy.</p>
+      <p><b>On an Android phone:</b> in Chrome, type <code>view-source:</code> before the page's address, then select all and copy.</p>
+      <p>You can also choose a saved .html file: <input id="file" type="file" accept=".html,.htm,text/html" aria-label="Choose an HTML file"></p>
+    </details>
+    <label for="address">Page address <span>(optional, checks the canonical link)</span></label>
+    <input id="address" type="url" inputmode="url" autocapitalize="off" placeholder="https://example.com/page">
+    <div class="row">
+      <button id="go" class="main" type="button">Check page</button>
+      <button id="sample" type="button">Try an example</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <p id="error" role="alert"></p>
+    <p class="note">The check runs on your device. Your HTML is not uploaded or saved.</p>
+  </section>
+
+  <section id="result" tabindex="-1" hidden>
+    <h2 id="headline"></h2>
+    <p id="partial" class="note">This looks like part of a page, so title, description and other head checks were skipped.</p>
+    <div id="groups"></div>
+    <button id="copy" type="button">Copy report</button>
+    <span id="copied" role="status"></span>
+  </section>
+
+  <footer class="note">
+    <p>This finds common mistakes in one page's code. It doesn't measure speed, content quality or links from other sites, and it can't predict rankings.</p>
+  </footer>
+</main>
+<script src="checks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
